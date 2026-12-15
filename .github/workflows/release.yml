@@ -38,8 +38,9 @@ permissions:
   actions: read
   issues: read
 jobs:
-  # Validate the unchanged native-controller projections whenever a release
-  # caller changes; this is a read-only PR rehearsal, never a release action.
+  # Validate the historical native-controller projections whenever a release
+  # caller changes. Historical settings are a frozen generator fixture, never
+  # current authority; native integration remains disabled.
   validate-native-projections:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -54,7 +55,7 @@ jobs:
       - name: Checkout immutable integration generator
         uses: actions/checkout@v4
         with:
-          repository: heatwaveqc/Tyr-Development-Standards
+          repository: Tyr-Development/Tyr-Standards-Transition
           ref: d2c0c3bf339dc53b7a30ef6e0a99a45ca74f795c
           path: integration-tools
           persist-credentials: false
@@ -62,12 +63,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git hash-object docs/history/pre-transfer-repository-settings.md)" = "6eb4e9abfa047a0a7e9678e10e61cab4effb23eb"
           work="$(mktemp -d)"
           printf '{}\n' > "$work/qa.json"
           printf '{"module-ci.yml":"Module CI"}\n' > "$work/workflows.json"
           python3 integration-tools/scripts/provision_native_integration.py \
             --config .github/native-clean.json --policy .github/integration-policy.json \
-            --qa "$work/qa.json" --settings-mirror docs/repository-settings.md \
+            --qa "$work/qa.json" --settings-mirror docs/history/pre-transfer-repository-settings.md \
             --workflow-names "$work/workflows.json" \
             --tooling-sha d2c0c3bf339dc53b7a30ef6e0a99a45ca74f795c --output "$work/generated"
           python3 - "$work/generated" <<'PY'
@@ -88,7 +90,7 @@ jobs:
       contents: write
       actions: read
       issues: read
-    uses: heatwaveqc/Tyr-Development-Standards/.github/workflows/module-release.yml@4f703dae5f256dcbe6b8482744ef37dceed1c79f
+    uses: Tyr-Development/Tyr-Standards-Transition/.github/workflows/module-release.yml@940d8ecdd9efd7a48ee88ddf6d01b607e74f9246
     with:
       mode: ${{ github.event_name == 'release' && 'verify' || inputs.mode || 'rehearse' }}
       gradle_version: '9.2.1'
