@@ -12,7 +12,7 @@
       "workflows": {
         "module-ci.yml": {
           "allowed_skipped": [],
-          "blob": "ab9e68395ea5d35a796f0be3c95697869964d6a4",
+          "blob": "35fc2f4b11c294bfe4c170e6dd180ba03e71ee2c",
           "jobs": [
             "module / verify",
             "compile-and-test"
