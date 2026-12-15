@@ -1,10 +1,10 @@
 # Tyr-Economy — agent bootstrap and local contract
 
-Shared repository: heatwaveqc/Tyr-Development-Standards
+Shared repository: Tyr-Development/Tyr-Development-Standards
 Governance ref: main (resolve full SHA at session startup)
 Profile: Minecraft
 
-Resolve current [shared main](https://github.com/heatwaveqc/Tyr-Development-Standards/blob/main/AGENTS.md) SHA at startup; retrieve shared core, applicable routes and Minecraft profile at that exact SHA. Recheck before mutations/build decisions, material scope changes and handoff; reload at a safe transaction boundary. If unavailable stop affected mutations. Follow [adoption and downstream review](https://github.com/heatwaveqc/Tyr-Development-Standards/blob/main/workflows/adoption.md) and [integration-manager role](https://github.com/heatwaveqc/Tyr-Development-Standards/blob/main/roles/integration-manager.md). Before build selection/dispatch, flag open standards-review issues, applicable tooling upgrades, compatibility gaps, owner and next action. Executable CI/build tooling and software artifact pins remain immutable; preserve stricter local authority and QA gates.
+Resolve current [shared main](https://github.com/Tyr-Development/Tyr-Development-Standards/blob/main/AGENTS.md) SHA at startup; retrieve shared core, applicable routes and Minecraft profile at that exact SHA. Recheck before mutations/build decisions, material scope changes and handoff; reload at a safe transaction boundary. If unavailable stop affected mutations. Follow [adoption and downstream review](https://github.com/Tyr-Development/Tyr-Development-Standards/blob/main/workflows/adoption.md) and [integration-manager role](https://github.com/Tyr-Development/Tyr-Development-Standards/blob/main/roles/integration-manager.md). Before build selection/dispatch, flag open standards-review issues, applicable tooling upgrades, compatibility gaps, owner and next action. Executable CI/build tooling and software artifact pins remain immutable; preserve stricter local authority and QA gates.
 
 ## Local contract
 - Purpose: Standalone reusable economy services and gameplay functionality; survey existing implementations and ownership before migration. Pack-specific pricing, currencies, shops, EMC policies and balance remain in pack repositories unless explicitly approved as reusable product defaults.

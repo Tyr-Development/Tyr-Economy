@@ -55,7 +55,7 @@ jobs:
       - name: Checkout immutable integration generator
         uses: actions/checkout@v4
         with:
-          repository: Tyr-Development/Tyr-Standards-Transition
+          repository: Tyr-Development/Tyr-Development-Standards
           ref: d2c0c3bf339dc53b7a30ef6e0a99a45ca74f795c
           path: integration-tools
           persist-credentials: false
@@ -90,7 +90,7 @@ jobs:
       contents: write
       actions: read
       issues: read
-    uses: Tyr-Development/Tyr-Standards-Transition/.github/workflows/module-release.yml@940d8ecdd9efd7a48ee88ddf6d01b607e74f9246
+    uses: Tyr-Development/Tyr-Development-Standards/.github/workflows/module-release.yml@2ce66915368eacdab8ebecce854a71e1188350fd
     with:
       mode: ${{ github.event_name == 'release' && 'verify' || inputs.mode || 'rehearse' }}
       gradle_version: '9.2.1'
