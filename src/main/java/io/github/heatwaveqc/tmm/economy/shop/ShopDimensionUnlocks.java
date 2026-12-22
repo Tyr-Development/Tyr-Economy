@@ -6,12 +6,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 
 /** Shop-only personal exploration flags. KubeJS 2101 stages read native entity tags;
  * Q Shop checks them on the server. No FTB team state or dimension travel restrictions. */
 public final class ShopDimensionUnlocks {
     private ShopDimensionUnlocks() {}
     private record Gate(String dimension, String advancement, String stage) {}
+    private static final String BLAZE = "minecraft:nether/obtain_blaze_rod";
+    private static final String BLAZE_STAGE = "tmm_shop_blaze_rod";
     private static final List<Gate> GATES = List.of(
         new Gate("minecraft:the_nether", "minecraft:story/enter_the_nether", "tmm_shop_nether"),
         new Gate("minecraft:the_end", "minecraft:story/enter_the_end", "tmm_shop_end"),
@@ -19,8 +22,14 @@ public final class ShopDimensionUnlocks {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(ShopDimensionUnlocks::onLogin);
+        NeoForge.EVENT_BUS.addListener(ShopDimensionUnlocks::onAdvancement);
         NeoForge.EVENT_BUS.addListener(ShopDimensionUnlocks::onDimension);
         NeoForge.EVENT_BUS.addListener(ShopDimensionUnlocks::onClone);
+    }
+
+    private static void onAdvancement(AdvancementEvent.AdvancementEarnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && BLAZE.equals(event.getAdvancement().id().toString()))
+            player.addTag(BLAZE_STAGE);
     }
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -30,6 +39,9 @@ public final class ShopDimensionUnlocks {
         // A missing optional-mod advancement simply cannot grant its stage.
         var server = player.getServer();
         if (server == null) return;
+        var blaze = server.getAdvancements().get(ResourceLocation.parse(BLAZE));
+        if (blaze != null && player.getAdvancements().getOrStartProgress(blaze).isDone())
+            player.addTag(BLAZE_STAGE);
         for (Gate gate : GATES) {
             AdvancementHolder holder = server.getAdvancements().get(ResourceLocation.parse(gate.advancement()));
             if (holder != null && player.getAdvancements().getOrStartProgress(holder).isDone())
@@ -51,6 +63,7 @@ public final class ShopDimensionUnlocks {
 
     private static void onClone(PlayerEvent.Clone event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.getOriginal().getTags().contains(BLAZE_STAGE)) player.addTag(BLAZE_STAGE);
         // Preserve only shop stages, regardless of death or End-return recreation.
         for (Gate gate : GATES)
             if (event.getOriginal().getTags().contains(gate.stage())) player.addTag(gate.stage());
