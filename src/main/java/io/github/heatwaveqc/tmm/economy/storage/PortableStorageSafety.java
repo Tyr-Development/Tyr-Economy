@@ -1,6 +1,6 @@
 package io.github.heatwaveqc.tmm.economy.storage;
 
-import net.minecraft.core.component.DataComponents;
+import io.github.heatwaveqc.tmm.economy.StoredResourcePolicy;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -30,8 +30,8 @@ public final class PortableStorageSafety {
 
         // Check actual payload first: a declared external handle with an
         // embedded component is no longer known to be reference-only.
-        boolean nativeContainerPayload = source.has(DataComponents.CONTAINER)
-            || source.has(DataComponents.BUNDLE_CONTENTS);
+        // Fresh chests and barrels have an empty CONTAINER by default.
+        boolean nativeContainerPayload = StoredResourcePolicy.hasEmbeddedItems(source);
         boolean shulker = source.getItem() instanceof BlockItem block
             && block.getBlock() instanceof ShulkerBoxBlock;
         if (nativeContainerPayload || shulker || source.is(EMBEDDED_RISK)) {

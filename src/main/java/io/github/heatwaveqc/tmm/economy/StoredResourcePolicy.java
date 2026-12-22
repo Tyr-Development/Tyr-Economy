@@ -80,7 +80,7 @@ public final class StoredResourcePolicy {
     }
     /** Existing vanilla filled-container policy, shared with the optional
      * processor. No recursion, provider class loading or inventory mutation. */
-    static boolean hasEmbeddedItems(ItemStack stack) {
+    public static boolean hasEmbeddedItems(ItemStack stack) {
         var container = stack.get(DataComponents.CONTAINER);
         var bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
         return (container != null && container.stream().anyMatch(x -> !x.isEmpty()))
