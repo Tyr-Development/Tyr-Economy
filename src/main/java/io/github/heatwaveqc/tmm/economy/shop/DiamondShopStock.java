@@ -2,6 +2,7 @@ package io.github.heatwaveqc.tmm.economy.shop;
 
 import com.mojang.logging.LogUtils;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.function.Function;
@@ -44,7 +45,8 @@ public final class DiamondShopStock {
         "sword", "axe", "pickaxe", "helmet", "chestplate", "leggings", "boots");
     private static final StockRotation<ShopEntry> equipment = new StockRotation<>();
     private static final StockRotation<ShopEntry> menu = new StockRotation<>();
-    private static MenuPolicy policy;
+    private static StockPolicy policy;
+    private static boolean pendingSpecials;
 
     private DiamondShopStock() {}
 
@@ -56,7 +58,8 @@ public final class DiamondShopStock {
     private static void onStarted(ServerStartedEvent event) {
         equipment.reset();
         menu.reset();
-        policy = MenuPolicy.load();
+        policy = StockPolicy.load();
+        pendingSpecials = policy != null;
         refresh(event.getServer(), true);
     }
 
@@ -82,6 +85,10 @@ public final class DiamondShopStock {
             equipment, server.getTickCount(), startup,
             prefix -> equipmentOffers(server, week, coinValue, prefix));
         if (policy != null) {
+            if (pendingSpecials) {
+                changed |= RecipeStock.populate(server, shop.tabs, policy.settings(), coinValue);
+                pendingSpecials = false;
+            }
             changed |= rotate(shop.tabs, MENU, "tmm-meal-", day, coinValue, policy.count(),
                 "Today's menu. Fresh selections at sunrise.", menu, server.getTickCount(), startup,
                 prefix -> foodOffers(server.overworld().getSeed(), day, coinValue, prefix));
@@ -121,8 +128,8 @@ public final class DiamondShopStock {
     }
 
     /** Pack supplies the menu size and multiplier. Only the pack's curated food tag is sampled. */
-    private record MenuPolicy(int count, int multiplier) {
-        static MenuPolicy load() {
+    private record StockPolicy(int count, int multiplier, JsonObject settings) {
+        static StockPolicy load() {
             var path = FMLPaths.CONFIGDIR.get().resolve("tyr-economy-shop.json");
             if (Files.notExists(path)) return null;
             try (var reader = Files.newBufferedReader(path)) {
@@ -130,7 +137,7 @@ public final class DiamondShopStock {
                 int count = settings.get("daily_food_count").getAsBigDecimal().intValueExact();
                 int multiplier = settings.get("food_emc_multiplier").getAsBigDecimal().intValueExact();
                 if (count <= 0 || multiplier <= 0) throw new IllegalArgumentException("Expected positive settings");
-                return new MenuPolicy(count, multiplier);
+                return new StockPolicy(count, multiplier, settings);
             } catch (IOException | RuntimeException e) {
                 LOG.warn("TMM shop: menu disabled: {}", e.toString());
                 return null;
