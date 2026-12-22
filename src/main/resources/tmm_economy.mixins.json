@@ -4,6 +4,13 @@
   "package": "io.github.heatwaveqc.tmm.economy.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BornChaosBadFeelingMixin",
+    "BornChaosPinnacleSpawnMixin",
+    "BornChaosStalkerDamageMixin",
+    "BornChaosStalkerHurtMixin",
+    "BornChaosStalkerTickMixin",
+    "BornChaosTerrifyingPresenceMixin",
+    "BornChaosWarningSoundMixin",
     "GoetyProjectERemainderMixin",
     "ScrollKnowledgeMixin",
     "ScrollConsumeMixin",
