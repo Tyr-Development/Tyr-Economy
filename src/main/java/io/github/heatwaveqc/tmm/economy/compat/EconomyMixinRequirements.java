@@ -46,6 +46,14 @@ public final class EconomyMixinRequirements {
     );
     private static Map<String, Predicate<ProviderVersions>> build() {
         var rules = new LinkedHashMap<String, Predicate<ProviderVersions>>();
+        add(rules, EconomyProviderPolicy::stalker,
+            "BornChaosBadFeelingMixin",
+            "BornChaosPinnacleSpawnMixin",
+            "BornChaosStalkerDamageMixin",
+            "BornChaosStalkerHurtMixin",
+            "BornChaosStalkerTickMixin",
+            "BornChaosTerrifyingPresenceMixin",
+            "BornChaosWarningSoundMixin");
         add(rules, EconomyProviderPolicy::projectE,
             "GoetyProjectERemainderMixin", "ScrollKnowledgeMixin", "ScrollConsumeMixin", "ScrollQuickMoveMixin", "ScrollOutputMixin", "RelicTemplateMixin", "TomeTemplateMixin", "TomeMaterializationMixin", "TomeCondenserLockMixin", "StoredResourceGuardMixin");
         add(rules, EconomyProviderPolicy::denominationGraph,

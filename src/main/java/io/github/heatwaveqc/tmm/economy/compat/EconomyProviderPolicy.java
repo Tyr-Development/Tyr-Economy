@@ -15,6 +15,10 @@ public final class EconomyProviderPolicy {
             && (!v.present("enigmaticlegacyplus") || v.exact("enigmaticlegacyplus", "1.21.1-1.1.2"))
             && (!v.present("goety") || v.exact("goety", "3.2.3"));
     }
+    public static boolean stalker(ProviderVersions v) {
+        return v.exact("born_in_chaos_v1","1.7.6") && v.exact("apotheosis","8.9.0")
+            && v.present("tyr_progression");
+    }
     public static boolean projectE(ProviderVersions v) { return v.present("projecte"); }
     public static boolean denominationGraph(ProviderVersions v) { return v.exact("projecte", "1.1.0"); }
     public static boolean denominationExpansion(ProviderVersions v) {

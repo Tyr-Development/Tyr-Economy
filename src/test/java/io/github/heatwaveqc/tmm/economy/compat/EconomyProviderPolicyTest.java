@@ -34,6 +34,22 @@ class EconomyProviderPolicyTest {
         }
     }
 
+    @Test void stalkerNeedsBothAuditedProvidersAndProgression() {
+        var mods = new HashMap<>(Map.of("apotheosis","8.9.0","born_in_chaos_v1","1.7.6","tyr_progression","present"));
+        var v = ProviderVersions.from(mods::get);
+        for (var hook : EconomyMixinRequirements.gatedNames()) {
+            if (!hook.startsWith("BornChaos")) continue;
+            assertTrue(EconomyMixinRequirements.enabled(hook,v));
+            for (String id : Set.copyOf(mods.keySet())) {
+                String version = mods.remove(id);
+                assertFalse(EconomyMixinRequirements.enabled(hook,v));
+                mods.put(id,version);
+            }
+        }
+        mods.put("born_in_chaos_v1","1.7.7");
+        assertFalse(EconomyProviderPolicy.stalker(v));
+    }
+
     @Test void denominationHooksRequireExactReviewedProjectE() {
         for (String version : new String[]{"1.1.0", "1.1.1", "present"}) {
             var provider = ProviderVersions.from(id -> id.equals("projecte") ? version : null);

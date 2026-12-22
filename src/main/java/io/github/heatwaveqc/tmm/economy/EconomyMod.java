@@ -24,6 +24,8 @@ public final class EconomyMod {
         bus.addListener(io.github.heatwaveqc.tmm.economy.network.DenominationHandshake::registerPayloads);
         bus.addListener(io.github.heatwaveqc.tmm.economy.network.DenominationHandshake::registerTask);
         // Enchanting/anvil registration belongs exclusively to Tyr Progression.
+        if (EconomyProviderPolicy.stalker(versions))
+            io.github.heatwaveqc.tmm.economy.encounters.EncounterEvents.register();
         if (EconomyProviderPolicy.shopStages(versions))
             io.github.heatwaveqc.tmm.economy.shop.ShopDimensionUnlocks.register();
         if (EconomyProviderPolicy.projectE(versions)) EmcCoverageCommands.registerIfProjectEInstalled();
