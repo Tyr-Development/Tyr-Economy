@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4-dev — next TMM test build
+
+- Limit natural Nightmare Stalker encounters to eligible Pinnacle players and retain the warning before a permitted encounter. Keep the dormant storage classifier consistent with Utilities. Includes the Adventurers’ Shop from the separate 0.1.3-dev draft.
+- Gameplay verification remains pending on the next authorized pack build.
+
 ## 0.1.2-dev — compatibility patch
 
 - Restore all eleven Project Expansion denomination hooks by matching the verified native loader version `1.21.1-1.0.6` (PR #29); retain strict startup preflight and regression coverage.
