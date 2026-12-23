@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5-dev — Tyr Library compatibility
+
+- Accept Tyr Library 0.2.1 or later on both sides. Builds and tests still use the verified 0.2.1 JAR.
+
 ## 0.1.4-dev — next TMM test build
 
 - Limit natural Nightmare Stalker encounters to eligible Pinnacle players and retain the warning before a permitted encounter. Keep the dormant storage classifier consistent with Utilities. Includes the Adventurers’ Shop from the separate 0.1.3-dev draft.

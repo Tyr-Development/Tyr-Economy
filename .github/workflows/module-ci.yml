@@ -20,7 +20,7 @@ jobs:
         AGENTS.md
         docs/INTEGRATION-OPERATIONS.md
       required_dependency_id: tyr_library
-      required_dependency_range: '[0.2.1]'
+      required_dependency_range: '[0.2.1,)'
   # Preserve the existing enforced check context. Complete product checks now
   # execute in the shared read-only module job. Fail closed on any other result.
   compile-and-test:
