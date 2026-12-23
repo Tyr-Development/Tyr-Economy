@@ -102,6 +102,14 @@ def static(mods):
     print("PASS Economy source, Python regressions and native provider ABI checks")
 
 
+def verify_library_dependency(dependencies, version):
+    library = [dep for dep in dependencies if dep["modId"] == "tyr_library"]
+    if (len(library) != 1 or library[0].get("type") != "required"
+            or library[0].get("side") != "BOTH" or library[0].get("ordering") != "AFTER"
+            or library[0].get("versionRange") != f"[{version},)"):
+        raise ValueError(f"Expected one required Tyr Library dependency [{version},) on both sides")
+
+
 def evidence(mods, build):
     root = ROOT
     files = sorted((build/"test-results/test").glob("TEST-*.xml"))
@@ -119,8 +127,7 @@ def evidence(mods, build):
         meta = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8"))
         assert [(row["modId"],row["version"]) for row in meta["mods"]] == [(props["mod_id"],props["mod_version"])]
         assert meta["license"] == "MIT" and z.testzip() is None
-        required = [d for d in meta["dependencies"][props["mod_id"]] if d["modId"] == "tyr_library"]
-        assert len(required) == 1 and required[0]["type"] == "required" and required[0]["versionRange"] == "[" + pin["version"] + "]" and required[0]["side"] == "BOTH"
+        verify_library_dependency(meta["dependencies"][props["mod_id"]], pin["version"])
         assert not any(n.startswith("io/github/heatwaveqc/tyr/library/") or n.lower().endswith(".jar") for n in z.namelist())
         retired = ["ApothicPersonalFilterMixin","EidolonPersonalFilterMixin","PortableEnchantingOpenMixin","PortableEnchantingLegacyMenuMixin","PortableEnchantingLegacyBooksMixin","PortableAnvilOpenMixin"] 
         config = json.loads(z.read("tmm_economy.mixins.json"))
