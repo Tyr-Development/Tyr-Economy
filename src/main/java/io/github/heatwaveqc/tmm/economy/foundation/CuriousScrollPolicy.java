@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 
 /** Explicit, reviewed canonical-slot offer policy; absence is never permission. */
 public final class CuriousScrollPolicy {
@@ -37,6 +38,25 @@ public final class CuriousScrollPolicy {
             if (!validId(slot) || maxPurchased <= 0)
                 throw new IllegalArgumentException("Invalid Curious Scroll offer");
         }
+    }
+
+    /** One purchase at the configured base multiplied once per previous sale.
+     * Never offer a rounded or infinite price to a double-backed wallet.
+     */
+    public static OptionalDouble nextPrice(String slot, double base, int purchases) {
+        if (purchases < 0 || !(base > 0) || !Double.isFinite(base)) return OptionalDouble.empty();
+        double price = base;
+        if ("curio".equals(slot)) {
+            for (int i = 0; i < purchases; i++) {
+                double next = price * 5;
+                // A fused multiply-subtract exposes any rounding lost in the product.
+                if (!Double.isFinite(next) || Math.fma(price, 5, -next) != 0) return OptionalDouble.empty();
+                price = next;
+            }
+        } else {
+            price = Math.scalb(base, purchases);
+        }
+        return Double.isFinite(price) ? OptionalDouble.of(price) : OptionalDouble.empty();
     }
 
     public static boolean validId(String slot) {
