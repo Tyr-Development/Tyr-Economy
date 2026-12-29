@@ -1,5 +1,6 @@
 package io.github.heatwaveqc.tmm.economy.shop;
 
+import static io.github.heatwaveqc.tmm.economy.foundation.CuriousScrollPolicy.debitWouldRound;
 import static io.github.heatwaveqc.tmm.economy.foundation.CuriousScrollPolicy.nextPrice;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -14,6 +15,15 @@ class CuriousScrollPricingTest {
         assertEquals(1024, nextPrice("curio", 1024, 0).orElseThrow());
         assertEquals(5120, nextPrice("curio", 1024, 1).orElseThrow());
         assertEquals(250, nextPrice("curio", 10, 2).orElseThrow());
+    }
+
+    @Test void rejectsFreeAndDoubleChargesButKeepsExactDebitsAtTheSameMagnitude() {
+        double balance = 2e17;
+        assertTrue(debitWouldRound(balance, 16));
+        assertTrue(debitWouldRound(Math.nextUp(balance), 16));
+        assertFalse(debitWouldRound(balance, 32));
+        assertFalse(debitWouldRound(16, 16));
+        assertFalse(debitWouldRound(15, 16));
     }
 
     @Test void refusesInexactMultiplicationAndOverflowWithoutCappingExactPrices() {

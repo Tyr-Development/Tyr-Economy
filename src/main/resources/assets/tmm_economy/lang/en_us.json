@@ -1,4 +1,5 @@
 {
+  "tmm_economy.shop.inexact_debit": "Your balance is too large to charge the exact scroll price. No coins were taken.",
   "tmm_economy.shop.open": "Adventurers' Shop",
   "tmm_economy.mapper.apotheosis_gems": "TMM Apotheosis Gem Mapper",
   "tmm_economy.mapper.apotheosis_gems.tooltip": "Maps registered gem identity and purity using live cutting recipes and rarity.",

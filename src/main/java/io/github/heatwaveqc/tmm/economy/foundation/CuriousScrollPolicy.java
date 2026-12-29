@@ -40,6 +40,11 @@ public final class CuriousScrollPolicy {
         }
     }
 
+    /** Q Shop subtracts doubles. Leave insufficient funds to its normal rejection path. */
+    public static boolean debitWouldRound(double balance, double price) {
+        return balance >= price && balance - (balance - price) != price;
+    }
+
     /** One purchase at the configured base multiplied once per previous sale.
      * Never offer a rounded or infinite price to a double-backed wallet.
      */
