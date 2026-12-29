@@ -62,7 +62,9 @@ public final class CuriousScrollCatalogue {
             .collect(Collectors.toUnmodifiableMap(Entry::slot, e ->
                 new CuriousScrollPolicy.Rule(CuriousScrollPolicy.Eligibility.SHOP, e.maxPurchased())));
     }
-    /** Q Shop 1.8.5 BUY donor. No per-buyer limit: giftable items, personal redemption caps. */
+    public static String offerId(String slot) { return "tmm-curious-scrolls-" + slot; }
+
+    /** Stable Q Shop counters, giftable items and independent redemption caps. */
     public static JsonObject shopTab(Map<String, Entry> entries) {
         JsonObject tab = new JsonObject();
         tab.addProperty("uuid", "tmm-curious-scrolls");
@@ -74,7 +76,7 @@ public final class CuriousScrollCatalogue {
             item.addProperty("item", e.itemId());
             item.addProperty("count", 1);
             JsonObject offer = new JsonObject();
-            offer.addProperty("uuid", "tmm-curious-scrolls-" + e.slot());
+            offer.addProperty("uuid", offerId(e.slot()));
             offer.addProperty("type", "BUY");
             offer.add("item", item);
             offer.addProperty("currency", "coins");

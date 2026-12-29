@@ -26,6 +26,8 @@ public final class CuriousScrollItem extends Item {
         this.canonicalSlot = canonicalSlot;
     }
 
+    public String canonicalSlot() { return canonicalSlot; }
+
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (stack.isEmpty() || stack.getItem() != this) return InteractionResultHolder.fail(stack);

@@ -125,6 +125,8 @@ class EconomyProviderPolicyTest {
         assertTrue(EconomyMixinRequirements.enabled("JadeOpDisplayMixin",v));
         assertTrue(EconomyMixinRequirements.enabled("TitaniumOpDisplayMixin",v));
         assertFalse(EconomyMixinRequirements.enabled("QShopRegistryCodecMixin",v));
+        assertTrue(EconomyMixinRequirements.enabled("CuriousScrollShopMixin", v));
+        assertTrue(EconomyMixinRequirements.enabled("CuriousScrollTradeMixin", v));
         mods.remove("projecte");
         assertFalse(EconomyProviderPolicy.energy(v));
         assertTrue(EconomyProviderPolicy.jade(v));
@@ -144,6 +146,8 @@ class EconomyProviderPolicyTest {
         assertFalse(EconomyProviderPolicy.jade(v));
         assertFalse(EconomyProviderPolicy.titanium(v));
         assertFalse(EconomyProviderPolicy.shopCodec(v));
+        assertFalse(EconomyMixinRequirements.enabled("CuriousScrollShopMixin", v));
+        assertFalse(EconomyMixinRequirements.enabled("CuriousScrollTradeMixin", v));
     }
 
     @Test void unknownMetadataAndTransferredHooksFailClosed() {

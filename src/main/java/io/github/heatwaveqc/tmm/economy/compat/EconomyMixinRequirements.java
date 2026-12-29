@@ -69,6 +69,8 @@ public final class EconomyMixinRequirements {
             "ExpansionScrollImportMixin", "ExpansionScrollTabletMixin", "ExpansionScrollReturnMixin", "ExpansionScrollCollectionMixin", "ExpansionTomeCondenserLockMixin");
         add(rules, EconomyProviderPolicy::energy,
             "OpConverterConfigMixin", "OpConverterLedgerMixin", "OpConverterTierMixin", "OpConverterStatusMixin", "OpConverterTooltipMixin");
+        add(rules, EconomyProviderPolicy::shopCodec,
+            "CuriousScrollShopMixin", "CuriousScrollTradeMixin");
         add(rules, EconomyProviderPolicy::shopToolbar,
             "QuestShopToolbarMixin");
         add(rules, EconomyProviderPolicy::jade,
