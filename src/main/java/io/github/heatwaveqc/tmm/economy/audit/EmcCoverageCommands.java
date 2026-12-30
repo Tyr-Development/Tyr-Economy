@@ -2,6 +2,7 @@ package io.github.heatwaveqc.tmm.economy.audit;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.google.gson.GsonBuilder;
+import io.github.heatwaveqc.tmm.economy.valuation.EffectiveStackEmc;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonArray;
 import net.minecraft.core.component.DataComponents;
@@ -128,6 +129,7 @@ public final class EmcCoverageCommands {
         // should report failure to the operator, never interrupt server ticks.
         EmcCoverageSnapshot.Payload payload;
         JsonObject shopItems = new JsonObject();
+        JsonObject foodCrafting;
         JsonArray gemVariants = new JsonArray();
         boolean gemProvider = net.neoforged.fml.ModList.get().isLoaded("apotheosis");
         try {
@@ -145,7 +147,12 @@ public final class EmcCoverageCommands {
                     .sorted().forEach(tags::add);
                 facts.add("tags", tags);
                 facts.addProperty("max_stack", stack.getMaxStackSize());
-                facts.addProperty("food", stack.has(DataComponents.FOOD));
+                var food = stack.get(DataComponents.FOOD);
+                facts.addProperty("food", food != null);
+                if (food != null) {
+                    EmcCoverageSnapshot.addFoodFacts(facts, stack.getCount(), food.effects().size(),
+                            EffectiveStackEmc.evaluate(stack));
+                }
                 facts.addProperty("spawn_egg", item instanceof SpawnEggItem);
                 facts.addProperty("block_item", item instanceof net.minecraft.world.item.BlockItem);
                 facts.addProperty("relic_template", io.github.heatwaveqc.tmm.economy.RelicTemplatePolicy.IDS.contains(key));
@@ -155,6 +162,7 @@ public final class EmcCoverageCommands {
                     mapped.put(key, EMCMappingHandler.getStoredEmcValue(info));
                 }
             }
+            foodCrafting = FoodRecipeAudit.capture(source.getServer(), shopItems);
             if (gemProvider) gemVariants = ApotheosisShopGemExport.capture();
             payload = EmcCoverageSnapshot.encode(registered, mapped);
         } catch (RuntimeException ex) {
@@ -177,6 +185,7 @@ public final class EmcCoverageCommands {
             shopFacts.addProperty("source_sha_label", sha.toLowerCase(java.util.Locale.ROOT));
             shopFacts.addProperty("projecte_map_generation", EMCMappingHandler.getLoadIndex());
             shopFacts.add("items", shopItems);
+            shopFacts.add("food_crafting", foodCrafting);
             shopFacts.addProperty("gem_provider", gemProvider);
             shopFacts.add("gem_variants", gemVariants);
             String factsJson = new GsonBuilder().setPrettyPrinting().create().toJson(shopFacts) + "\n";
