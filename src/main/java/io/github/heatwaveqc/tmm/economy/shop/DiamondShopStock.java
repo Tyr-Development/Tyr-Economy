@@ -1,5 +1,7 @@
 package io.github.heatwaveqc.tmm.economy.shop;
 
+import static io.github.heatwaveqc.tmm.economy.shop.DiamondStockCatalog.SLOTS;
+
 import com.mojang.logging.LogUtils;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonObject;
@@ -25,10 +27,12 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -41,8 +45,11 @@ public final class DiamondShopStock {
     private static final String EQUIPMENT = "tmm-generated-buy-enchanted_diamond";
     private static final String MENU = "tmm-rotating-food";
     private static final String RESTOCKING = "Restocking — please check back shortly.";
-    private static final List<String> SLOTS = List.of(
-        "sword", "axe", "pickaxe", "helmet", "chestplate", "leggings", "boots");
+    private static final String DIAMOND_PREFIX = "tmm-diamond-";
+    private static final String UNAVAILABLE = "Diamond equipment unavailable. Check the server log.";
+    private static DiamondStockCatalog catalog;
+    private static boolean unavailable;
+    private static boolean reconcile;
     private static final StockRotation<ShopEntry> equipment = new StockRotation<>();
     private static final StockRotation<ShopEntry> menu = new StockRotation<>();
     private static StockPolicy policy;
@@ -58,9 +65,32 @@ public final class DiamondShopStock {
     private static void onStarted(ServerStartedEvent event) {
         equipment.reset();
         menu.reset();
+        loadEquipment(event.getServer());
         policy = StockPolicy.load();
         pendingSpecials = policy != null;
         refresh(event.getServer(), true);
+    }
+
+    private static void loadEquipment(MinecraftServer server) {
+        catalog = null;
+        unavailable = false;
+        reconcile = false;
+        var path = FMLPaths.CONFIGDIR.get().resolve("tyr_economy/diamond_stock.json");
+        if (Files.notExists(path)) return; // Existing standalone policy.
+        try (var reader = Files.newBufferedReader(path)) {
+            var candidate = DiamondStockCatalog.parse(reader);
+            // Validate even alternatives that won't be selected for several weeks.
+            for (String slot : SLOTS) {
+                for (var preset : candidate.slots().get(slot)) {
+                    checkCodec(namedStack(server, slot, preset), slot);
+                }
+            }
+            catalog = candidate;
+            reconcile = true;
+        } catch (IOException | RuntimeException ex) {
+            unavailable = true;
+            LOG.error("Diamond stock disabled. Check {}", path, ex);
+        }
     }
 
     private static void onTick(ServerTickEvent.Post event) {
@@ -69,9 +99,10 @@ public final class DiamondShopStock {
     }
 
     private static void refresh(MinecraftServer server, boolean startup) {
-        if (EMCMappingHandler.getLoadIndex() < 0 || EMCMappingHandler.getEmcMapSize() == 0) return;
         var shop = ShopManager.get("tmm");
         if (shop == null) return;
+        if (unavailable && withdrawEquipment(shop.tabs)) ShopManager.save(shop);
+        if (EMCMappingHandler.getLoadIndex() < 0 || EMCMappingHandler.getEmcMapSize() == 0) return;
         var coin = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("tmm:coin"));
         if (coin.isEmpty()) return;
         var quote = EffectiveStackEmc.evaluate(coin.get().getDefaultInstance());
@@ -80,7 +111,7 @@ public final class DiamondShopStock {
         // Equipment keeps its played-time cadence. Food follows sunrise, including sleep.
         long week = Math.floorDiv(server.overworld().getGameTime(), 7 * 24_000L);
         long day = Math.floorDiv(server.overworld().getDayTime(), 24_000L);
-        boolean changed = rotate(shop.tabs, EQUIPMENT, "tmm-diamond-", week, coinValue,
+        boolean changed = !unavailable && rotate(shop.tabs, EQUIPMENT, DIAMOND_PREFIX, week, coinValue,
             SLOTS.size(), "Rotating enchanted diamond equipment. Refreshes every seven played days.",
             equipment, server.getTickCount(), startup,
             prefix -> equipmentOffers(server, week, coinValue, prefix));
@@ -96,6 +127,32 @@ public final class DiamondShopStock {
         if (changed) ShopManager.save(shop);
     }
 
+    private static boolean withdrawEquipment(List<ShopTab> tabs) {
+        var matches = tabs.stream().filter(t -> EQUIPMENT.equals(t.uuid)).toList();
+        if (matches.size() != 1) return false;
+        var tab = matches.getFirst();
+        if (tab.entries.stream().anyMatch(e -> e.uuid == null || !e.uuid.startsWith(DIAMOND_PREFIX))) return false;
+        if (tab.entries.isEmpty() && UNAVAILABLE.equals(tab.description)) return false;
+        equipment.reset();
+        tab.entries.clear();
+        tab.hideWhenEmpty = false;
+        tab.description = UNAVAILABLE;
+        return true;
+    }
+
+    private static boolean sameEquipment(List<ShopEntry> actual, List<ShopEntry> expected) {
+        if (actual.size() != expected.size()) return false;
+        for (int i = 0; i < actual.size(); i++) {
+            var a = actual.get(i);
+            var b = expected.get(i);
+            if (!b.uuid.equals(a.uuid) || a.type != b.type || !b.currencyId.equals(a.currencyId)
+                || a.price != b.price || !a.displayItem.isEmpty() || !a.displayName.isEmpty()
+                || !a.description.isEmpty() || a.item.getCount() != 1
+                || !ItemStack.isSameItemSameComponents(a.item, b.item)) return false;
+        }
+        return true;
+    }
+
     private static boolean rotate(List<ShopTab> tabs, String id, String marker, long period, long coin,
                                   int size, String description, StockRotation<ShopEntry> state,
                                   int tick, boolean startup, Function<String, List<ShopEntry>> build) {
@@ -107,14 +164,22 @@ public final class DiamondShopStock {
             return false;
         }
         String prefix = marker + period + "-" + coin + "-";
-        if (tab.entries.size() == size && tab.entries.stream().allMatch(e ->
+        // Old generated stock can have the same seven UUIDs. Compare components and
+        // prices once at startup, including when EMC became ready on a later tick.
+        boolean checkSnapshot = id.equals(EQUIPMENT) && reconcile;
+        if (!checkSnapshot && tab.entries.size() == size && tab.entries.stream().allMatch(e ->
                 e.uuid.startsWith(prefix) && !e.item.isEmpty()
                 && (!id.equals(EQUIPMENT) || e.item.isEnchanted()))) {
             state.reset();
             return false;
         }
         try {
-            var update = state.step(prefix, tick, startup, () -> build.apply(prefix));
+            var snapshot = checkSnapshot ? build.apply(prefix) : null;
+            if (checkSnapshot) {
+                reconcile = false;
+                if (sameEquipment(tab.entries, snapshot)) return false;
+            }
+            var update = state.step(prefix, tick, startup, () -> snapshot != null ? snapshot : build.apply(prefix));
             if (update == null) return false;
             tab.entries.clear();
             tab.entries.addAll(update);
@@ -122,6 +187,11 @@ public final class DiamondShopStock {
             tab.description = update.isEmpty() ? RESTOCKING : description;
             return true;
         } catch (RuntimeException ex) {
+            if (id.equals(EQUIPMENT) && catalog != null) {
+                unavailable = true;
+                LOG.error("Diamond stock disabled. Check preset legality and pricing", ex);
+                return withdrawEquipment(tabs);
+            }
             if (startup || tick % 1200 == 0) LOG.warn("TMM shop: {} rotation held: {}", id, ex.toString());
             return false;
         }
@@ -170,8 +240,40 @@ public final class DiamondShopStock {
         return StockRotation.select(choices, policy.count(), seed, day);
     }
 
+    private static ItemStack namedStack(MinecraftServer server, String slot, DiamondStockCatalog.Preset preset) {
+        var item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("minecraft:diamond_" + slot)).orElseThrow();
+        var stack = item.getDefaultInstance();
+        var registry = server.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var selected = new ArrayList<Holder<Enchantment>>();
+        preset.enchantments().forEach((id, level) -> {
+            String context = slot + " / " + preset.name() + " / " + id + " " + level;
+            var holder = registry.getHolder(ResourceLocation.parse(id))
+                .orElseThrow(() -> new IllegalArgumentException("Unknown enchantment " + context));
+            var enchantment = holder.value();
+            if (!stack.supportsEnchantment(holder) || !enchantment.canEnchant(stack)
+                    || level < enchantment.getMinLevel()
+                    || level > enchantment.getMaxLevel()
+                    || selected.stream().anyMatch(other -> !Enchantment.areCompatible(other, holder)))
+                throw new IllegalArgumentException("Illegal enchantment " + context);
+            stack.enchant(holder, level);
+            if (stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(holder) != level)
+                throw new IllegalArgumentException("Enchantment was changed during application " + context);
+            selected.add(holder);
+        });
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(preset.name()));
+        return stack;
+    }
+
     private static List<ShopEntry> equipmentOffers(MinecraftServer server, long period, long coinValue, String prefix) {
         List<ShopEntry> next = new ArrayList<>();
+        if (catalog != null) {
+            for (String slot : SLOTS) {
+                var preset = catalog.select(slot, server.overworld().getSeed(), period);
+                var stack = namedStack(server, slot, preset);
+                next.add(equipmentEntry(prefix, slot, stack, preset.multiplier(), coinValue));
+            }
+            return next;
+        }
         // Deterministic per world & period, so retries/restarts do not reroll.
         Random random = new Random(server.overworld().getSeed() ^ (period * 0x9E3779B97F4A7C15L));
         var registry = server.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
@@ -183,10 +285,8 @@ public final class DiamondShopStock {
         for (String slot : SLOTS) {
             var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse("minecraft:diamond_" + slot));
             ItemStack stack = item.getDefaultInstance();
-            long base = EMCMappingHandler.getStoredEmcValue(ItemInfo.fromItem(item));
             boolean premium = random.nextBoolean();
             int multiplier = premium ? 4 : 2;
-            int price = DiamondStockPricing.quote(base, multiplier, coinValue).orElseThrow();
             List<Holder<Enchantment>> possible = new ArrayList<>(candidates.stream()
                 .filter(h -> h.value().canEnchant(stack) && !h.is(EnchantmentTags.CURSE)).toList());
             Collections.shuffle(possible, random);
@@ -203,22 +303,29 @@ public final class DiamondShopStock {
                 if (chosen.size() >= wanted) break;
             }
             if (chosen.isEmpty() || !stack.isEnchanted()) throw new IllegalStateException("No legal enchantment: " + slot);
-            // Actual provider codec, not just a guessed data shape.
-            String encoded = ShopJson.stackToBase64(stack);
-            ItemStack restored = ShopJson.stackFromBase64(encoded);
-            if (restored.isEmpty() || restored.getCount() != 1
-                    || !ItemStack.isSameItemSameComponents(stack, restored)
-                    || !stack.getComponentsPatch().equals(restored.getComponentsPatch()))
-                throw new IllegalStateException("Q Shop enchantment codec mismatch: " + slot);
-            ShopEntry e = new ShopEntry();
-            e.uuid = prefix + slot;
-            e.type = ShopEntryType.BUY;
-            e.item = stack;
-            e.currencyId = "coins";
-            e.price = price;
-            // No custom displayItem or description: show actual native item tooltip.
-            next.add(e);
+            next.add(equipmentEntry(prefix, slot, stack, multiplier, coinValue));
         }
         return next;
+    }
+
+    private static ShopEntry equipmentEntry(String prefix, String slot, ItemStack stack, int multiplier, long coinValue) {
+        checkCodec(stack, slot);
+        long base = EMCMappingHandler.getStoredEmcValue(ItemInfo.fromItem(stack.getItem()));
+        var entry = new ShopEntry();
+        entry.uuid = prefix + slot;
+        entry.type = ShopEntryType.BUY;
+        entry.item = stack; // Native tooltip and purchase both use the actual stack.
+        entry.currencyId = "coins";
+        entry.price = DiamondStockPricing.quote(base, multiplier, coinValue)
+            .orElseThrow(() -> new IllegalStateException("No valid " + multiplier + "x quote for " + slot));
+        return entry;
+    }
+
+    private static void checkCodec(ItemStack stack, String slot) {
+        ItemStack restored = ShopJson.stackFromBase64(ShopJson.stackToBase64(stack));
+        if (!stack.isEnchanted() || restored.isEmpty() || restored.getCount() != 1
+                || !ItemStack.isSameItemSameComponents(stack, restored)
+                || !stack.getComponentsPatch().equals(restored.getComponentsPatch()))
+            throw new IllegalStateException("Q Shop enchantment codec mismatch: " + slot);
     }
 }
