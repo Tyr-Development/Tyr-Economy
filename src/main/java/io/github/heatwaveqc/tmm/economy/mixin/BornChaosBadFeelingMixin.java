@@ -10,9 +10,9 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Pseudo
 @Mixin(targets = {"net.mcreator.borninchaosv.procedures.BadFeelingactivationProcedure"}, remap = false)
 public abstract class BornChaosBadFeelingMixin {
-    @Redirect(method = "execute", at = @At(value = "INVOKE", ordinal = 0, target = "Lnet/minecraft/world/level/LevelAccessor;dayTime()J"),
-        require = 1, allow = 1, remap = false)
+    @Redirect(method = "execute(Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/entity/Entity;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelAccessor;dayTime()J"),
+        require = 4, allow = 4, remap = false)
     private static long tmm$tierAge(LevelAccessor receiver) {
-        return 0L; // Skip only the first (Stalker) window. Leave the later event alone.
+        return 0L; // Neither the Stalker nor the Summit encounters unlock on a world birthday.
     }
 }

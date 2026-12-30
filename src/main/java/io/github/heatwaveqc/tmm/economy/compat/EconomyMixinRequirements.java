@@ -49,6 +49,7 @@ public final class EconomyMixinRequirements {
         add(rules, EconomyProviderPolicy::stalker,
             "BornChaosBadFeelingMixin",
             "BornChaosPinnacleSpawnMixin",
+            "BornChaosSummitSpawnMixin",
             "BornChaosStalkerDamageMixin",
             "BornChaosStalkerHurtMixin",
             "BornChaosStalkerTickMixin",
