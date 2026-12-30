@@ -2,6 +2,7 @@ package io.github.heatwaveqc.tmm.economy.audit;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.heatwaveqc.tmm.economy.valuation.StackEmcValue;
 import java.util.Map;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,21 @@ class EmcCoverageSnapshotTest {
         assertEquals(left.itemsJson(), right.itemsJson());
         assertEquals(left.emcJson(), right.emcJson());
         assertEquals(left.statusJson(), right.statusJson());
+    }
+
+    @Test
+    void reportsEffectiveFoodUnitsAndHeldComponentsWithoutFallback() {
+        JsonObject food = new JsonObject();
+        EmcCoverageSnapshot.addFoodFacts(food, 2, 1,
+                new StackEmcValue(StackEmcValue.Status.VALUED, 4105, 8210, 7));
+        assertEquals(4105L, food.get("food_unit_emc").getAsLong());
+        assertEquals(1, food.get("food_effects").getAsInt());
+        assertEquals(2, food.get("food_stack_count").getAsInt());
+        JsonObject held = new JsonObject();
+        EmcCoverageSnapshot.addFoodFacts(held, 1, 0,
+                new StackEmcValue(StackEmcValue.Status.UNSUPPORTED_COMPONENTS, 0, 0, 7));
+        assertFalse(held.has("food_unit_emc"));
+        assertEquals("UNSUPPORTED_COMPONENTS", held.get("food_status").getAsString());
     }
 
     @Test

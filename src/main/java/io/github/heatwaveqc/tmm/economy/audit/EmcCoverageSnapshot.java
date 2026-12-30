@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import io.github.heatwaveqc.tmm.economy.valuation.StackEmcValue;
 import java.util.Map;
 import java.util.SortedSet;
 
@@ -22,6 +23,14 @@ public final class EmcCoverageSnapshot {
                           int total, int positive, int unmapped, int mappedZero) {}
 
     private EmcCoverageSnapshot() {}
+
+    /** Keep a held component quote distinct from a mapped zero or a bare registry value. */
+    static void addFoodFacts(JsonObject facts, int count, int effects, StackEmcValue quote) {
+        facts.addProperty("food_stack_count", count);
+        facts.addProperty("food_effects", effects);
+        facts.addProperty("food_status", quote.status().name());
+        if (quote.valued()) facts.addProperty("food_unit_emc", quote.unitEmc());
+    }
 
     public static Payload encode(SortedSet<String> registered, Map<String, Long> mapped) {
         if (registered == null || registered.isEmpty() || mapped == null) {
