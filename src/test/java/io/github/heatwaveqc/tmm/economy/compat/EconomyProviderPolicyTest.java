@@ -34,7 +34,10 @@ class EconomyProviderPolicyTest {
         }
     }
 
-    @Test void stalkerNeedsBothAuditedProvidersAndProgression() {
+    @Test void encountersNeedBothAuditedProvidersAndProgression() {
+        assertTrue(EconomyMixinRequirements.gatedNames().containsAll(Set.of(
+            "BornChaosSummitSpawnMixin", "BornChaosPinnacleSpawnMixin",
+            "BornChaosBadFeelingMixin", "BornChaosWarningSoundMixin")));
         var mods = new HashMap<>(Map.of("apotheosis","8.9.0","born_in_chaos_v1","1.7.6","tyr_progression","present"));
         var v = ProviderVersions.from(mods::get);
         for (var hook : EconomyMixinRequirements.gatedNames()) {
@@ -48,6 +51,10 @@ class EconomyProviderPolicyTest {
         }
         mods.put("born_in_chaos_v1","1.7.7");
         assertFalse(EconomyProviderPolicy.stalker(v));
+        assertFalse(EconomyMixinRequirements.enabled("BornChaosSummitSpawnMixin", v));
+        mods.put("born_in_chaos_v1","1.7.6");
+        mods.put("apotheosis","8.9.1");
+        assertFalse(EconomyMixinRequirements.enabled("BornChaosSummitSpawnMixin", v));
     }
 
     @Test void denominationHooksRequireExactReviewedProjectE() {

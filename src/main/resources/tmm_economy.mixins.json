@@ -8,6 +8,7 @@
     "CuriousScrollTradeMixin",
     "BornChaosBadFeelingMixin",
     "BornChaosPinnacleSpawnMixin",
+    "BornChaosSummitSpawnMixin",
     "BornChaosStalkerDamageMixin",
     "BornChaosStalkerHurtMixin",
     "BornChaosStalkerTickMixin",
