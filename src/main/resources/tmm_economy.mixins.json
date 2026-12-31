@@ -4,6 +4,10 @@
   "package": "io.github.heatwaveqc.tmm.economy.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "FixedHuntBoardMixin",
+    "FixedHuntSlotMixin",
+    "FixedHuntQuickMoveMixin",
+    "FixedHuntRedemptionMixin",
     "CuriousScrollShopMixin",
     "CuriousScrollTradeMixin",
     "BornChaosBadFeelingMixin",
