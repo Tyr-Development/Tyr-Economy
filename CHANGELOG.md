@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.6-dev — TMM economy and encounter maintenance
+
+- Quote Curious Scroll prices per buyer and canonical slot; refuse purchases when wallet debits would round the exact price (#34, #47–48).
+- Capture effective food prices and crafting evidence in the EMC census (#45, #49).
+- Apply personal Summit eligibility to natural Born in Chaos encounters and suppress age warnings (#50).
+- Validate and rotate pack-authored diamond equipment in Q Shop (#51).
+- Include opt-in fixed Bountiful hunt settlement through personal Q Shop wallets; no catalog activation or broader bounty rollout (#52–53).
+- Preserve existing dependency, asset and license contracts. Development prerelease; installed pack and gameplay acceptance remain pending.
+
 ## 0.1.5-dev — Tyr Library compatibility
 
 - Accept Tyr Library 0.2.1 or later on both sides. Builds and tests still use the verified 0.2.1 JAR.
