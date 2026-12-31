@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Stage current approved main (default), rehearse, or verify published version
+        description: Rehearse, stage approved draft or verify. Only the authorized console can publish-dev.
         type: choice
-        options: [stage, rehearse, verify]
+        options: [stage, rehearse, verify, publish-dev]
         default: stage
       version:
         description: Optional exact committed SemVer (blank = automatic)
@@ -90,7 +90,7 @@ jobs:
       contents: write
       actions: read
       issues: read
-    uses: Tyr-Development/Tyr-Development-Standards/.github/workflows/module-release.yml@2ce66915368eacdab8ebecce854a71e1188350fd
+    uses: Tyr-Development/Tyr-Development-Standards/.github/workflows/module-release.yml@4f2a7005d9355e1c9454a782ab583351a95b3b01
     with:
       mode: ${{ github.event_name == 'release' && 'verify' || inputs.mode || 'rehearse' }}
       gradle_version: '9.2.1'
@@ -98,6 +98,8 @@ jobs:
       ci_pin: d2c0c3bf339dc53b7a30ef6e0a99a45ca74f795c
       bridge_request: ${{ inputs.bridge_request || '' }}
       console_issue: '14'
+      dev_repository_id: '1479774777'
+      dev_rights_base: 9527946c75e3c9cd58932e3ebc255fe08ef3e323
       version: ${{ inputs.version || '' }}
       source_sha: ${{ inputs.source_sha || '' }}
       ci_run_id: ${{ inputs.ci_run_id || '' }}
