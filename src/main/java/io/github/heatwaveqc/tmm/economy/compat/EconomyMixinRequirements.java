@@ -46,6 +46,10 @@ public final class EconomyMixinRequirements {
     );
     private static Map<String, Predicate<ProviderVersions>> build() {
         var rules = new LinkedHashMap<String, Predicate<ProviderVersions>>();
+        add(rules, EconomyProviderPolicy::fixedHunts,
+            "FixedHuntBoardMixin", "FixedHuntSlotMixin", "FixedHuntQuickMoveMixin");
+        // Block stale marked slips if a payment or eligibility provider was removed.
+        add(rules, EconomyProviderPolicy::bountyBoard, "FixedHuntRedemptionMixin");
         add(rules, EconomyProviderPolicy::stalker,
             "BornChaosBadFeelingMixin",
             "BornChaosPinnacleSpawnMixin",

@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,26 @@ class EconomyProviderPolicyTest {
             assertTrue(config.get("required").getAsBoolean());
             assertEquals(1, config.getAsJsonObject("injectors").get("defaultRequire").getAsInt());
         }
+    }
+
+    @Test void fixedHuntsNeedBothProvidersAndProgressionButStaleSlipsStayProtected() {
+        var mods = new HashMap<>(Map.of("bountiful","8.0.0-beta.2","qshop","1.8.5","tyr_progression","present"));
+        var v = ProviderVersions.from(mods::get);
+        for (String hook : List.of("FixedHuntBoardMixin","FixedHuntSlotMixin","FixedHuntQuickMoveMixin")) {
+            assertTrue(EconomyMixinRequirements.enabled(hook,v));
+            for (String key : Set.copyOf(mods.keySet())) {
+                String version = mods.remove(key);
+                assertFalse(EconomyMixinRequirements.enabled(hook,v));
+                assertEquals(!key.equals("bountiful"), EconomyMixinRequirements.enabled("FixedHuntRedemptionMixin",v));
+                mods.put(key,version);
+            }
+        }
+        mods.put("qshop", "1.8.4");
+        assertFalse(EconomyProviderPolicy.fixedHunts(v));
+        mods.put("qshop","1.8.5");
+        mods.put("bountiful","8.0.0-beta.3");
+        assertFalse(EconomyProviderPolicy.fixedHunts(v));
+        assertFalse(EconomyMixinRequirements.enabled("FixedHuntRedemptionMixin",v));
     }
 
     @Test void encountersNeedBothAuditedProvidersAndProgression() {

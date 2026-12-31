@@ -42,6 +42,10 @@ public final class EconomyProviderPolicy {
     public static boolean manaConverter(ProviderVersions v) { return projectE(v) && v.present("botania"); }
     public static boolean sourceConverter(ProviderVersions v) { return projectE(v) && v.present("ars_nouveau"); }
     public static boolean shopStock(ProviderVersions v) { return projectE(v) && v.present("qshop"); }
+    public static boolean bountyBoard(ProviderVersions v) { return v.exact("bountiful", "8.0.0-beta.2"); }
+    public static boolean fixedHunts(ProviderVersions v) {
+        return bountyBoard(v) && shopCodec(v) && v.present("tyr_progression");
+    }
     public static boolean shopStages(ProviderVersions v) { return v.present("qshop") && v.present("kubejs"); }
     public static boolean shopCodec(ProviderVersions v) { return v.exact("qshop", "1.8.5"); }
     public static boolean shopToolbar(ProviderVersions v) {
